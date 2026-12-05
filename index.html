@@ -122,9 +122,9 @@ const ahora = () => new Date().toISOString().slice(0, 19);
 function notaNeta(ok, ko) { const t = ok + ko; return t ? Math.max(0, (ok - ko / 3) / t * 10) : 0; }
 
 // ---------- selección de preguntas (misma lógica que el bot) ----------
-function seleccionar(temas, modo) {
+function seleccionar(temas, modo, subtema = ESTADO.subtema) {
   const set = new Set(temas), hoy = ahora();
-  let l = DATA.preguntas.filter(p => set.has(p.t));
+  let l = DATA.preguntas.filter(p => set.has(p.t) && (!subtema || p.s === subtema));
   if (modo === "reales") l = l.filter(p => p.o === "r");
   else if (modo === "generadas") l = l.filter(p => p.o === "g");
   else if (modo === "nuevas") l = l.filter(p => !PROG[p.h]);
@@ -225,7 +225,10 @@ function elegirTemas(bloque) {
     btn.disabled = !sel.size;
     btn.textContent = sel.size ? `Siguiente (${sel.size} tema${sel.size > 1 ? "s" : ""})` : "Elige al menos un tema";
   }
-  btn.addEventListener("click", () => { ESTADO = { bloque, temas: [...sel] }; elegirModo(); });
+  btn.addEventListener("click", () => {
+    ESTADO = { bloque, temas: [...sel], subtema: null };
+    if (sel.size === 1 && subtemasDe([...sel][0]).length) elegirSubtema(); else elegirModo();
+  });
   refrescar();
   pantalla(
     barraSup(inicio, NOMBRE_BLOQUE[bloque]),
@@ -236,9 +239,30 @@ function elegirTemas(bloque) {
     el("div", { class: "sticky" }, btn));
 }
 
-function elegirModo() {
+function subtemasDe(temaId) {
+  const n = {};
+  for (const p of DATA.preguntas) if (p.t === temaId && p.s) n[p.s] = (n[p.s] || 0) + 1;
+  return Object.entries(n).sort((a, b) => a[0].localeCompare(b[0], "es"));
+}
+
+function elegirSubtema() {
+  const t = temaDe(ESTADO.temas[0]);
+  const total = DATA.preguntas.filter(p => p.t === t.id).length;
   pantalla(
-    barraSup(() => elegirTemas(ESTADO.bloque), ESTADO.temas.length === 1 ? "T" + temaDe(ESTADO.temas[0]).num : `${ESTADO.temas.length} temas`),
+    barraSup(() => elegirTemas(ESTADO.bloque), "T" + t.num),
+    el("h2", {}, "¿Todo el tema o un subtema?"),
+    el("div", { class: "sub", style: "margin-bottom:8px" }, t.titulo),
+    el("button", { class: "btn", onclick: () => { ESTADO.subtema = null; elegirModo(); } },
+      "Todo el tema", el("span", { class: "r" }, total + " ›")),
+    subtemasDe(t.id).map(([s, n]) => el("button", { class: "btn", onclick: () => { ESTADO.subtema = s; elegirModo(); } },
+      "🏷️ " + s, el("span", { class: "r" }, n + " ›"))));
+}
+
+function elegirModo() {
+  const atras = ESTADO.temas.length === 1 && subtemasDe(ESTADO.temas[0]).length ? elegirSubtema : () => elegirTemas(ESTADO.bloque);
+  const titulo = ESTADO.temas.length === 1 ? "T" + temaDe(ESTADO.temas[0]).num + (ESTADO.subtema ? " · " + ESTADO.subtema : "") : `${ESTADO.temas.length} temas`;
+  pantalla(
+    barraSup(atras, titulo),
     el("h2", {}, "¿Qué preguntas?"),
     MODOS.map(([m, txt]) => {
       const n = seleccionar(ESTADO.temas, m).length;
@@ -260,13 +284,13 @@ function elegirNumero(max) {
 function empezar(n) {
   let ids = seleccionar(ESTADO.temas, ESTADO.modo);
   if (n) ids = ids.slice(0, n);
-  const ses = { ids, i: 0, ok: 0, ko: 0, modo: ESTADO.modo, temas: ESTADO.temas, resp: null, fallos: [] };
+  const ses = { ids, i: 0, ok: 0, ko: 0, modo: ESTADO.modo, temas: ESTADO.temas, subtema: ESTADO.subtema || null, resp: null, fallos: [] };
   LS.set("sesion", ses);
   test(ses);
 }
 
 function repasoRapido() {
-  ESTADO = { bloque: null, temas: DATA.temas.map(t => t.id), modo: "repaso" };
+  ESTADO = { bloque: null, temas: DATA.temas.map(t => t.id), modo: "repaso", subtema: null };
   empezar(0);
 }
 
@@ -304,7 +328,7 @@ function test(ses) {
       el("button", { class: "link", onclick: () => { if (confirm("¿Terminar ya y ver el resultado?")) resultado(ses); } }, "Terminar")),
     el("div", { class: "bar" }, el("i", { style: `width:${ses.i / ses.ids.length * 100}%` })),
     el("div", { class: "row", style: "justify-content:space-between;align-items:center" },
-      el("span", { class: "pill" }, `${t ? "T" + t.num : p.t} · ${p.o === "r" ? (p.f || "Real") : "Generada"}`), marcador),
+      el("span", { class: "pill" }, `${t ? "T" + t.num : p.t}${p.s ? " · " + p.s : ""} · ${p.o === "r" ? (p.f || "Real") : "Generada"}`), marcador),
     el("div", { class: "q" }, p.q),
     botones, zona);
   if (ses.resp != null) pintarRespuesta(ses.resp);
