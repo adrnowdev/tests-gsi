@@ -11,27 +11,44 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tests GSI">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f5f5f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17181b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f5f2" id="tc">
+<script>
+  // Aplica el tema antes de pintar nada (evita el parpadeo blanco de noche)
+  function aplicarTema(t) {
+    if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t;
+    else delete document.documentElement.dataset.tema;
+    const oscuro = t === "oscuro" || (t !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.getElementById("tc").content = oscuro ? "#282a36" : "#f5f5f2";
+  }
+  try { aplicarTema(JSON.parse(localStorage.getItem("gsi.tema")) || "auto"); } catch (e) { aplicarTema("auto"); }
+</script>
 <style>
   :root {
     --bg: #f5f5f2; --card: #ffffff; --txt: #1d1e21; --sub: #6b6d73; --line: #e3e3de;
     --acc: #2f5fd0; --acc-txt: #fff; --ok: #1f8a4c; --ok-bg: #e5f4ea; --ko: #c43d3d; --ko-bg: #fbe7e7;
-    --warn-bg: #fff4d6;
+    --warn-bg: #fff4d6; --on-mark: #fff; --pink: var(--acc);
+  }
+  :root[data-tema="oscuro"] {
+    --bg: #282a36; --card: #343746; --txt: #f8f8f2; --sub: #9aa3d6; --line: #44475a;
+    --acc: #bd93f9; --acc-txt: #282a36; --ok: #50fa7b; --ok-bg: #2a4a3a; --ko: #ff5555; --ko-bg: #4d2c38;
+    --warn-bg: #4a4733; --on-mark: #282a36; --pink: #ff79c6; color-scheme: dark;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #17181b; --card: #222327; --txt: #ececec; --sub: #9a9ca3; --line: #33353a;
-      --acc: #6d93f2; --acc-txt: #0d1020; --ok: #57c486; --ok-bg: #1d3427; --ko: #ef7b7b; --ko-bg: #3d2224;
-      --warn-bg: #3a3320;
+    :root:not([data-tema="claro"]) {
+      --bg: #282a36; --card: #343746; --txt: #f8f8f2; --sub: #9aa3d6; --line: #44475a;
+      --acc: #bd93f9; --acc-txt: #282a36; --ok: #50fa7b; --ok-bg: #2a4a3a; --ko: #ff5555; --ko-bg: #4d2c38;
+      --warn-bg: #4a4733; --on-mark: #282a36; --pink: #ff79c6; color-scheme: dark;
     }
   }
+  .tema { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+  .tema button { background: none; border: 0; padding: 6px 12px; font-size: 14px; color: var(--sub); }
+  .tema button.on { background: var(--acc); color: var(--acc-txt); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--txt);
     font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   #app { max-width: 640px; margin: 0 auto;
     padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px); }
-  h1 { font-size: 26px; margin: 4px 0 2px; }
+  h1 { font-size: 26px; margin: 4px 0 2px; color: var(--pink); }
   h2 { font-size: 20px; margin: 0 0 12px; }
   .sub { color: var(--sub); font-size: 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
@@ -59,10 +76,10 @@
     border-radius: 12px; padding: 12px; margin: 8px 0; }
   .op b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: 14px; }
   .op.ok { border-color: var(--ok); background: var(--ok-bg); }
-  .op.ok b { background: var(--ok); color: #fff; }
+  .op.ok b { background: var(--ok); color: var(--on-mark); }
   .op.ko { border-color: var(--ko); background: var(--ko-bg); }
-  .op.ko b { background: var(--ko); color: #fff; }
-  .expl { background: var(--card); border-left: 4px solid var(--acc); border-radius: 8px; padding: 10px 12px; margin: 12px 0; white-space: pre-wrap; }
+  .op.ko b { background: var(--ko); color: var(--on-mark); }
+  .expl { background: var(--card); border-left: 4px solid var(--pink); border-radius: 8px; padding: 10px 12px; margin: 12px 0; white-space: pre-wrap; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .grid .btn { text-align: center; margin: 0; }
   .big { font-size: 40px; font-weight: 700; margin: 4px 0; }
@@ -173,8 +190,18 @@ function inicio() {
     el("button", { class: "btn", onclick: stats }, "Estadísticas", el("span", { class: "r" }, "›")),
     navigator.onLine ? null : el("div", { class: "aviso" }, "Sin conexión: estás usando las preguntas guardadas en el móvil."),
     el("p", { class: "sub", style: "margin-top:24px" }, "El progreso se guarda solo en este móvil."),
+    selectorTema(),
   );
 }
+
+function selectorTema() {
+  const actual = LS.get("tema", "auto");
+  return el("div", { style: "display:flex;align-items:center;gap:10px;margin-top:8px" },
+    el("span", { class: "sub" }, "Tema"),
+    el("div", { class: "tema" }, [["auto", "Auto"], ["claro", "Claro"], ["oscuro", "Drácula"]].map(([t, txt]) =>
+      el("button", { class: t === actual ? "on" : "", onclick: () => { LS.set("tema", t); aplicarTema(t); inicio(); } }, txt))));
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => aplicarTema(LS.get("tema", "auto")));
 
 function fechaVersion(v) {
   const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(v || "");
