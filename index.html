@@ -91,6 +91,9 @@
   .aviso { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; font-size: 15px; margin: 10px 0; }
   .sticky { position: sticky; bottom: 0; padding-top: 8px; padding-bottom: env(safe-area-inset-bottom);
     background: linear-gradient(transparent, var(--bg) 30%); }
+  .ref { white-space: pre-line; font-size: 14px; line-height: 1.45; color: var(--sub); background: var(--card);
+    border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; margin: -4px 0 10px; }
+  .ref[hidden] { display: none; }
   /* apuntes */
   .md { font-size: 16px; line-height: 1.5; }
   .md h1 { font-size: 24px; margin: 6px 0 8px; }
@@ -135,6 +138,7 @@ const MODOS = [
   ["nuevas", "Solo las que no he hecho"],
   ["reales", "Solo preguntas reales"],
   ["generadas", "Solo preguntas generadas"],
+  ["estilo", "🎯 Estilo examen GSI (2022-2025)"],
   ["falladas", "Solo las que fallé la última vez"],
   ["repaso", "Repaso espaciado (pendientes hoy)"],
 ];
@@ -158,6 +162,7 @@ function seleccionar(temas, modo, subtema = ESTADO.subtema) {
   let l = DATA.preguntas.filter(p => set.has(p.t) && (!subtema || p.s === subtema));
   if (modo === "reales") l = l.filter(p => p.o === "r");
   else if (modo === "generadas") l = l.filter(p => p.o === "g");
+  else if (modo === "estilo") l = l.filter(p => p.x);
   else if (modo === "nuevas") l = l.filter(p => !PROG[p.h]);
   else if (modo === "falladas") l = l.filter(p => PROG[p.h] && PROG[p.h].u === 0);
   else if (modo === "repaso") l = l.filter(p => PROG[p.h] && PROG[p.h].prox <= hoy);
@@ -216,6 +221,8 @@ function inicio() {
     el("h2", { style: "margin-top:20px" }, "Nuevo test"),
     bloques.map(b => el("button", { class: "btn", onclick: () => elegirTemas(b) },
       NOMBRE_BLOQUE[b] || b, el("span", { class: "r" }, DATA.preguntas.filter(p => p.t.startsWith(b + "-")).length + " ›"))),
+    DATA.preguntas.some(p => p.x) ? el("button", { class: "btn", onclick: menuEstilo },
+      "🎯 Estilo examen GSI", el("span", { class: "r" }, DATA.preguntas.filter(p => p.x).length + " ›")) : null,
     pend ? el("button", { class: "btn", onclick: () => repasoRapido() },
       "Repaso espaciado de hoy", el("span", { class: "r" }, pend + " ›")) : null,
     (DATA.apuntes || []).length ? el("button", { class: "btn", onclick: listaApuntes }, "📖 Apuntes", el("span", { class: "r" }, DATA.apuntes.length + " ›")) : null,
@@ -308,7 +315,7 @@ function elegirModo() {
 function elegirNumero(max) {
   const ops = [10, 20, 30, 50, 100].filter(n => n < max);
   pantalla(
-    barraSup(elegirModo, MODOS.find(m => m[0] === ESTADO.modo)[1]),
+    barraSup(ESTADO.desde === "estilo" ? menuEstilo : elegirModo, MODOS.find(m => m[0] === ESTADO.modo)[1]),
     el("h2", {}, "¿Cuántas preguntas?"),
     el("div", { class: "grid" },
       ops.map(n => el("button", { class: "btn", onclick: () => empezar(n) }, n)),
@@ -321,6 +328,22 @@ function empezar(n) {
   const ses = { ids, i: 0, ok: 0, ko: 0, modo: ESTADO.modo, temas: ESTADO.temas, subtema: ESTADO.subtema || null, resp: null, fallos: [] };
   LS.set("sesion", ses);
   test(ses);
+}
+
+// Apartado especial: preguntas generadas siguiendo el patrón de las convocatorias GSI 2022-2025
+function menuEstilo() {
+  const cuenta = {};
+  for (const p of DATA.preguntas) if (p.x) cuenta[p.t] = (cuenta[p.t] || 0) + 1;
+  const temas = DATA.temas.filter(t => cuenta[t.id]);
+  const total = Object.values(cuenta).reduce((a, b) => a + b, 0);
+  const ir = ids => { ESTADO = { bloque: null, temas: ids, modo: "estilo", subtema: null, desde: "estilo" }; elegirNumero(seleccionar(ids, "estilo").length); };
+  pantalla(
+    barraSup(inicio, "Estilo examen"),
+    el("h2", {}, "🎯 Estilo examen GSI"),
+    el("p", { class: "sub" }, "Preguntas generadas con la dificultad, la longitud y los temas de las convocatorias GSI de 2022, 2024 y 2025."),
+    el("button", { class: "btn pri", onclick: () => ir(temas.map(t => t.id)) }, "Mezclar todos los temas", el("span", { class: "r" }, total)),
+    temas.map(t => el("button", { class: "btn", onclick: () => ir([t.id]) },
+      `${NOMBRE_BLOQUE[t.bloque] || t.bloque} · T${t.num} · ${t.titulo}`, el("span", { class: "r" }, cuenta[t.id] + " ›"))));
 }
 
 function repasoRapido() {
@@ -362,10 +385,20 @@ function test(ses) {
       el("button", { class: "link", onclick: () => { if (confirm("¿Terminar ya y ver el resultado?")) resultado(ses); } }, "Terminar")),
     el("div", { class: "bar" }, el("i", { style: `width:${ses.i / ses.ids.length * 100}%` })),
     el("div", { class: "row", style: "justify-content:space-between;align-items:center" },
-      el("span", { class: "pill" }, `${t ? "T" + t.num : p.t}${p.s ? " · " + p.s : ""} · ${p.o === "r" ? (p.f || "Real") : "Generada"}`), marcador),
-    el("div", { class: "q" }, p.q),
+      el("span", { class: "pill" }, `${t ? "T" + t.num : p.t}${p.s ? " · " + p.s : ""} · ${p.o === "r" ? (p.f || "Real") : (p.x ? "🎯 Estilo GSI" : "Generada")}`), marcador),
+    preguntaConReferencia(p),
     botones, zona);
   if (ses.resp != null) pintarRespuesta(ses.resp);
+}
+
+// Al tocar el enunciado se muestra (u oculta) el artículo de referencia, si lo hay.
+// El enunciado no cambia de aspecto: es una opción oculta.
+function preguntaConReferencia(p) {
+  const q = el("div", { class: "q" }, p.q);
+  if (!p.rf) return q;
+  const caja = el("div", { class: "ref", hidden: true }, p.rf);
+  q.addEventListener("click", () => { if (!window.getSelection().toString()) caja.hidden = !caja.hidden; });
+  return el("div", {}, q, caja);
 }
 
 function resultado(ses) {
@@ -543,7 +576,7 @@ function resaltar(nodo, q) {
 
 function verApunte(a, volver) {
   const { raiz, unidades, secciones } = renderMd(a.md);
-  const caja = el("input", { type: "search", placeholder: "Buscar (p. ej. Kotlin, Wirth, tipado…)", autocomplete: "off" });
+  const caja = el("input", { type: "search", placeholder: "Buscar en los apuntes…", autocomplete: "off" });
   const aviso = el("div", { class: "sub", style: "display:none;margin:8px 0" }, "Nada coincide con la búsqueda.");
   caja.addEventListener("input", () => {
     const q = norm(caja.value.trim());
