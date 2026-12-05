@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tests GSI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tests GSI">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17181b" media="(prefers-color-scheme: dark)">
+<style>
+  :root {
+    --bg: #f5f5f2; --card: #ffffff; --txt: #1d1e21; --sub: #6b6d73; --line: #e3e3de;
+    --acc: #2f5fd0; --acc-txt: #fff; --ok: #1f8a4c; --ok-bg: #e5f4ea; --ko: #c43d3d; --ko-bg: #fbe7e7;
+    --warn-bg: #fff4d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181b; --card: #222327; --txt: #ececec; --sub: #9a9ca3; --line: #33353a;
+      --acc: #6d93f2; --acc-txt: #0d1020; --ok: #57c486; --ok-bg: #1d3427; --ko: #ef7b7b; --ko-bg: #3d2224;
+      --warn-bg: #3a3320;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--txt);
+    font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  #app { max-width: 640px; margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+  h1 { font-size: 26px; margin: 4px 0 2px; }
+  h2 { font-size: 20px; margin: 0 0 12px; }
+  .sub { color: var(--sub); font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { display: block; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px 14px; margin: 8px 0; }
+  .btn:active { transform: scale(.99); }
+  .btn.pri { background: var(--acc); color: var(--acc-txt); border-color: var(--acc); text-align: center; font-weight: 600; }
+  .btn .r { float: right; color: var(--sub); font-size: 15px; }
+  .btn.pri .r { color: inherit; opacity: .8; }
+  .btn[disabled] { opacity: .45; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; min-height: 36px; }
+  .link { background: none; border: 0; color: var(--acc); padding: 6px 0; font-size: 16px; }
+  .chk { display: flex; gap: 10px; align-items: flex-start; padding: 11px 4px; border-bottom: 1px solid var(--line); }
+  .chk:last-child { border-bottom: 0; }
+  .chk input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--acc); flex: none; }
+  .chk .n { color: var(--sub); font-size: 14px; white-space: nowrap; margin-left: auto; padding-left: 8px; }
+  .pill { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 99px; background: var(--line); color: var(--sub); }
+  .bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 14px; }
+  .bar > i { display: block; height: 100%; background: var(--acc); }
+  .q { font-size: 18px; font-weight: 600; margin: 6px 0 12px; white-space: pre-wrap; }
+  .op { display: flex; gap: 10px; width: 100%; text-align: left; background: var(--card); border: 1.5px solid var(--line);
+    border-radius: 12px; padding: 12px; margin: 8px 0; }
+  .op b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: 14px; }
+  .op.ok { border-color: var(--ok); background: var(--ok-bg); }
+  .op.ok b { background: var(--ok); color: #fff; }
+  .op.ko { border-color: var(--ko); background: var(--ko-bg); }
+  .op.ko b { background: var(--ko); color: #fff; }
+  .expl { background: var(--card); border-left: 4px solid var(--acc); border-radius: 8px; padding: 10px 12px; margin: 12px 0; white-space: pre-wrap; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid .btn { text-align: center; margin: 0; }
+  .big { font-size: 40px; font-weight: 700; margin: 4px 0; }
+  .ok-t { color: var(--ok); } .ko-t { color: var(--ko); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td, th { padding: 8px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+  td:first-child, th:first-child { text-align: left; }
+  th { color: var(--sub); font-weight: 500; font-size: 13px; }
+  .aviso { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; font-size: 15px; margin: 10px 0; }
+  .sticky { position: sticky; bottom: 0; padding-top: 8px; padding-bottom: env(safe-area-inset-bottom);
+    background: linear-gradient(transparent, var(--bg) 30%); }
+</style>
+</head>
+<body>
+<div id="app"><p class="sub">Cargando preguntas…</p></div>
+<script>
+"use strict";
+const LETRAS = "abcd";
+const INTERVALOS = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 15, 6: 30 };
+const MODOS = [
+  ["aleatorio", "Aleatorio (todas)"],
+  ["nuevas", "Solo las que no he hecho"],
+  ["reales", "Solo preguntas reales"],
+  ["generadas", "Solo preguntas generadas"],
+  ["falladas", "Solo las que fallé la última vez"],
+  ["repaso", "Repaso espaciado (pendientes hoy)"],
+];
+const NOMBRE_BLOQUE = { BI: "Bloque I", BII: "Bloque II", BIII: "Bloque III", BIV: "Bloque IV" };
+
+// ---------- almacenamiento local ----------
+const LS = {
+  get(k, def) { try { const v = localStorage.getItem("gsi." + k); return v == null ? def : JSON.parse(v); } catch { return def; } },
+  set(k, v) { try { localStorage.setItem("gsi." + k, JSON.stringify(v)); } catch (e) { alert("No se pudo guardar el progreso: " + e.message); } },
+  del(k) { try { localStorage.removeItem("gsi." + k); } catch {} },
+};
+
+let DATA = null, PORH = {}, PROG = {}, ESTADO = {};
+const ahora = () => new Date().toISOString().slice(0, 19);
+
+function notaNeta(ok, ko) { const t = ok + ko; return t ? Math.max(0, (ok - ko / 3) / t * 10) : 0; }
+
+// ---------- selección de preguntas (misma lógica que el bot) ----------
+function seleccionar(temas, modo) {
+  const set = new Set(temas), hoy = ahora();
+  let l = DATA.preguntas.filter(p => set.has(p.t));
+  if (modo === "reales") l = l.filter(p => p.o === "r");
+  else if (modo === "generadas") l = l.filter(p => p.o === "g");
+  else if (modo === "nuevas") l = l.filter(p => !PROG[p.h]);
+  else if (modo === "falladas") l = l.filter(p => PROG[p.h] && PROG[p.h].u === 0);
+  else if (modo === "repaso") l = l.filter(p => PROG[p.h] && PROG[p.h].prox <= hoy);
+  l = l.map(p => p.h);
+  for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+  if (modo === "reales") {
+    const k = h => { const p = PORH[h]; return [(p.f || "").startsWith("GSI") ? 0 : 1, -(p.y || 0)]; };
+    l.sort((a, b) => { const x = k(a), y = k(b); return x[0] - y[0] || x[1] - y[1]; });
+  }
+  return l;
+}
+
+function responder(h, elegida) {
+  const p = PORH[h], ok = elegida === p.c ? 1 : 0;
+  const r = PROG[h] || { ok: 0, ko: 0, caja: 0 };
+  const caja = ok ? (r.caja ? Math.min(r.caja + 1, 6) : 2) : 1;
+  const prox = new Date(Date.now() + INTERVALOS[caja] * 864e5).toISOString().slice(0, 19);
+  PROG[h] = { ok: r.ok + ok, ko: r.ko + (1 - ok), u: ok, ts: ahora(), caja, prox };
+  LS.set("prog", PROG);
+  return !!ok;
+}
+
+// ---------- utilidades de interfaz ----------
+const app = document.getElementById("app");
+function el(tag, attrs = {}, ...hijos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const h of hijos.flat()) if (h != null && h !== false) e.append(h instanceof Node ? h : document.createTextNode(String(h)));
+  return e;
+}
+function pantalla(...hijos) { app.replaceChildren(...hijos.flat().filter(h => h != null && h !== false)); window.scrollTo(0, 0); }
+function barraSup(atras, titulo, derecha) {
+  return el("div", { class: "top" },
+    atras ? el("button", { class: "link", onclick: atras }, "‹ Atrás") : el("span"),
+    titulo ? el("span", { class: "sub" }, titulo) : null,
+    derecha || el("span"));
+}
+const nombreTema = t => `T${t.num} · ${t.titulo}`;
+const temaDe = id => DATA.temas.find(t => t.id === id);
+
+// ---------- pantallas ----------
+function inicio() {
+  const ses = LS.get("sesion", null);
+  const pend = DATA.preguntas.filter(p => PROG[p.h] && PROG[p.h].prox <= ahora()).length;
+  const bloques = [...new Set(DATA.temas.map(t => t.bloque))];
+  pantalla(
+    el("h1", {}, "Tests GSI"),
+    el("div", { class: "sub" }, `${DATA.preguntas.length} preguntas · actualizado ${fechaVersion(DATA.version)}`),
+    ses ? el("button", { class: "btn pri", onclick: () => test(ses) },
+      "Continuar test", el("span", { class: "r" }, `${ses.i}/${ses.ids.length}`)) : null,
+    el("h2", { style: "margin-top:20px" }, "Nuevo test"),
+    bloques.map(b => el("button", { class: "btn", onclick: () => elegirTemas(b) },
+      NOMBRE_BLOQUE[b] || b, el("span", { class: "r" }, DATA.preguntas.filter(p => p.t.startsWith(b + "-")).length + " ›"))),
+    pend ? el("button", { class: "btn", onclick: () => repasoRapido() },
+      "Repaso espaciado de hoy", el("span", { class: "r" }, pend + " ›")) : null,
+    el("button", { class: "btn", onclick: stats }, "Estadísticas", el("span", { class: "r" }, "›")),
+    navigator.onLine ? null : el("div", { class: "aviso" }, "Sin conexión: estás usando las preguntas guardadas en el móvil."),
+    el("p", { class: "sub", style: "margin-top:24px" }, "El progreso se guarda solo en este móvil."),
+  );
+}
+
+function fechaVersion(v) {
+  const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(v || "");
+  return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : (v || "?");
+}
+
+function elegirTemas(bloque) {
+  const temas = DATA.temas.filter(t => t.bloque === bloque);
+  const sel = new Set(ESTADO.temas && ESTADO.bloque === bloque ? ESTADO.temas : []);
+  const cuenta = id => DATA.preguntas.filter(p => p.t === id).length;
+  const btn = el("button", { class: "btn pri" });
+  const todos = el("input", { type: "checkbox" });
+  const checks = temas.map(t => {
+    const c = el("input", { type: "checkbox", checked: sel.has(t.id) });
+    c.addEventListener("change", () => { c.checked ? sel.add(t.id) : sel.delete(t.id); refrescar(); });
+    return [t, c];
+  });
+  todos.addEventListener("change", () => { checks.forEach(([t, c]) => { c.checked = todos.checked; todos.checked ? sel.add(t.id) : sel.delete(t.id); }); refrescar(); });
+  function refrescar() {
+    todos.checked = sel.size === temas.length;
+    btn.disabled = !sel.size;
+    btn.textContent = sel.size ? `Siguiente (${sel.size} tema${sel.size > 1 ? "s" : ""})` : "Elige al menos un tema";
+  }
+  btn.addEventListener("click", () => { ESTADO = { bloque, temas: [...sel] }; elegirModo(); });
+  refrescar();
+  pantalla(
+    barraSup(inicio, NOMBRE_BLOQUE[bloque]),
+    el("h2", {}, "¿Qué temas?"),
+    el("div", { class: "card", style: "padding:4px 12px" },
+      el("label", { class: "chk" }, todos, el("b", {}, "Todos los temas")),
+      checks.map(([t, c]) => el("label", { class: "chk" }, c, el("span", {}, nombreTema(t)), el("span", { class: "n" }, cuenta(t.id))))),
+    el("div", { class: "sticky" }, btn));
+}
+
+function elegirModo() {
+  pantalla(
+    barraSup(() => elegirTemas(ESTADO.bloque), ESTADO.temas.length === 1 ? "T" + temaDe(ESTADO.temas[0]).num : `${ESTADO.temas.length} temas`),
+    el("h2", {}, "¿Qué preguntas?"),
+    MODOS.map(([m, txt]) => {
+      const n = seleccionar(ESTADO.temas, m).length;
+      return el("button", { class: "btn", disabled: !n, onclick: () => { ESTADO.modo = m; elegirNumero(n); } },
+        txt, el("span", { class: "r" }, n));
+    }));
+}
+
+function elegirNumero(max) {
+  const ops = [10, 20, 30, 50, 100].filter(n => n < max);
+  pantalla(
+    barraSup(elegirModo, MODOS.find(m => m[0] === ESTADO.modo)[1]),
+    el("h2", {}, "¿Cuántas preguntas?"),
+    el("div", { class: "grid" },
+      ops.map(n => el("button", { class: "btn", onclick: () => empezar(n) }, n)),
+      el("button", { class: "btn", onclick: () => empezar(0) }, `Todas (${max})`)));
+}
+
+function empezar(n) {
+  let ids = seleccionar(ESTADO.temas, ESTADO.modo);
+  if (n) ids = ids.slice(0, n);
+  const ses = { ids, i: 0, ok: 0, ko: 0, modo: ESTADO.modo, temas: ESTADO.temas, resp: null, fallos: [] };
+  LS.set("sesion", ses);
+  test(ses);
+}
+
+function repasoRapido() {
+  ESTADO = { bloque: null, temas: DATA.temas.map(t => t.id), modo: "repaso" };
+  empezar(0);
+}
+
+function test(ses) {
+  if (ses.i >= ses.ids.length) return resultado(ses);
+  const h = ses.ids[ses.i], p = PORH[h];
+  if (!p) { ses.i++; LS.set("sesion", ses); return test(ses); } // pregunta retirada en una actualización
+  const t = temaDe(p.t);
+  const hechas = ses.ok + ses.ko;
+  const botones = p.op.map((txt, k) => el("button", { class: "op", onclick: () => elegir(k) }, el("b", {}, LETRAS[k]), el("span", {}, txt)));
+  const zona = el("div");
+
+  function pintarRespuesta(k) {
+    botones.forEach((b, j) => { b.disabled = true; if (j === p.c) b.classList.add("ok"); else if (j === k) b.classList.add("ko"); });
+    const acierto = k === p.c;
+    zona.replaceChildren(
+      el("div", { class: "expl" }, el("b", { class: acierto ? "ok-t" : "ko-t" }, acierto ? "✅ Correcta. " : `❌ Era la ${LETRAS[p.c]}. `), p.e || "Sin explicación."),
+      el("div", { class: "sticky" }, el("button", { class: "btn pri", onclick: siguiente }, ses.i + 1 < ses.ids.length ? "Siguiente" : "Ver resultado")));
+  }
+  function elegir(k) {
+    if (ses.resp != null) return;
+    const ok = responder(h, k);
+    ses.resp = k; ok ? ses.ok++ : (ses.ko++, ses.fallos.push(h));
+    LS.set("sesion", ses);
+    pintarRespuesta(k);
+    marcador.textContent = textoMarcador();
+    zona.firstChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function siguiente() { ses.i++; ses.resp = null; LS.set("sesion", ses); test(ses); }
+  function textoMarcador() { return `✅ ${ses.ok} · ❌ ${ses.ko} · nota ${notaNeta(ses.ok, ses.ko).toFixed(2)}`; }
+  const marcador = el("span", { class: "sub" }, textoMarcador());
+
+  pantalla(
+    barraSup(() => { if (confirm("¿Salir? Podrás continuar el test desde el inicio.")) inicio(); }, `${ses.i + 1} / ${ses.ids.length}`,
+      el("button", { class: "link", onclick: () => { if (confirm("¿Terminar ya y ver el resultado?")) resultado(ses); } }, "Terminar")),
+    el("div", { class: "bar" }, el("i", { style: `width:${ses.i / ses.ids.length * 100}%` })),
+    el("div", { class: "row", style: "justify-content:space-between;align-items:center" },
+      el("span", { class: "pill" }, `${t ? "T" + t.num : p.t} · ${p.o === "r" ? (p.f || "Real") : "Generada"}`), marcador),
+    el("div", { class: "q" }, p.q),
+    botones, zona);
+  if (ses.resp != null) pintarRespuesta(ses.resp);
+}
+
+function resultado(ses) {
+  LS.del("sesion");
+  const hechas = ses.ok + ses.ko;
+  const hist = LS.get("hist", []);
+  if (hechas) { hist.push({ ts: ahora(), ok: ses.ok, ko: ses.ko, modo: ses.modo, temas: ses.temas.length }); LS.set("hist", hist.slice(-200)); }
+  const fallos = [...new Set(ses.fallos || [])];
+  pantalla(
+    el("h2", {}, "Resultado"),
+    el("div", { class: "card", style: "text-align:center" },
+      el("div", { class: "big" }, notaNeta(ses.ok, ses.ko).toFixed(2)),
+      el("div", { class: "sub" }, "nota neta sobre 10 (cada fallo resta 1/3)"),
+      el("p", {}, el("span", { class: "ok-t" }, `✅ ${ses.ok}`), "   ", el("span", { class: "ko-t" }, `❌ ${ses.ko}`),
+        `   ·   ${hechas ? Math.round(ses.ok / hechas * 100) : 0}% de acierto`)),
+    fallos.length ? el("button", { class: "btn", onclick: () => {
+      const s = { ids: fallos, i: 0, ok: 0, ko: 0, modo: "falladas", temas: ses.temas, resp: null, fallos: [] };
+      LS.set("sesion", s); test(s);
+    } }, "Repetir las falladas", el("span", { class: "r" }, fallos.length + " ›")) : null,
+    el("button", { class: "btn pri", onclick: inicio }, "Volver al inicio"));
+}
+
+function stats() {
+  const filas = DATA.temas.map(t => {
+    const ps = DATA.preguntas.filter(p => p.t === t.id);
+    let vistas = 0, ok = 0, ko = 0;
+    for (const p of ps) { const r = PROG[p.h]; if (r) { vistas++; ok += r.ok; ko += r.ko; } }
+    return { t, total: ps.length, vistas, ok, ko };
+  });
+  const pend = DATA.preguntas.filter(p => PROG[p.h] && PROG[p.h].prox <= ahora()).length;
+  const bloques = [...new Set(DATA.temas.map(t => t.bloque))];
+  pantalla(
+    barraSup(inicio, "Estadísticas"),
+    el("div", { class: "sub" }, `${pend} preguntas pendientes de repaso hoy`),
+    bloques.map(b => {
+      const fs = filas.filter(f => f.t.bloque === b);
+      const T = fs.reduce((a, f) => ({ total: a.total + f.total, vistas: a.vistas + f.vistas, ok: a.ok + f.ok, ko: a.ko + f.ko }), { total: 0, vistas: 0, ok: 0, ko: 0 });
+      return el("div", { class: "card" },
+        el("h2", {}, NOMBRE_BLOQUE[b] || b),
+        el("table", {},
+          el("tr", {}, el("th", {}, "Tema"), el("th", {}, "Vistas"), el("th", {}, "Acierto"), el("th", {}, "Nota")),
+          fs.map(f => el("tr", {}, el("td", {}, "T" + f.t.num), el("td", {}, `${f.vistas}/${f.total}`),
+            el("td", {}, f.ok + f.ko ? Math.round(f.ok / (f.ok + f.ko) * 100) + "%" : "–"),
+            el("td", {}, f.ok + f.ko ? notaNeta(f.ok, f.ko).toFixed(1) : "–"))),
+          el("tr", {}, el("td", {}, el("b", {}, "Total")), el("td", {}, `${T.vistas}/${T.total}`),
+            el("td", {}, T.ok + T.ko ? Math.round(T.ok / (T.ok + T.ko) * 100) + "%" : "–"),
+            el("td", {}, el("b", {}, T.ok + T.ko ? notaNeta(T.ok, T.ko).toFixed(2) : "–")))));
+    }),
+    el("button", { class: "btn", onclick: exportarProgreso }, "Copia de seguridad del progreso", el("span", { class: "r" }, "↓")),
+  );
+}
+
+function exportarProgreso() {
+  const blob = new Blob([JSON.stringify({ progreso: PROG, hist: LS.get("hist", []), exportado: ahora() })], { type: "application/json" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `progreso-gsi-${ahora().slice(0, 10)}.json` });
+  document.body.append(a); a.click(); a.remove();
+}
+
+// ---------- arranque ----------
+async function cargar() {
+  try {
+    const r = await fetch("preguntas.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    DATA = await r.json();
+  } catch (e) {
+    pantalla(el("h1", {}, "Tests GSI"),
+      el("div", { class: "aviso" }, "No se han podido cargar las preguntas. Abre la app una vez con conexión para que se guarden en el móvil."),
+      el("button", { class: "btn pri", onclick: () => location.reload() }, "Reintentar"));
+    return;
+  }
+  PORH = Object.fromEntries(DATA.preguntas.map(p => [p.h, p]));
+  PROG = LS.get("prog", {});
+  if (!LS.get("semilla", false) && DATA.progreso_bot) {
+    // Primera vez en este móvil: parte del progreso que ya tenías en el bot
+    for (const [h, r] of Object.entries(DATA.progreso_bot)) if (!PROG[h]) PROG[h] = r;
+    LS.set("prog", PROG); LS.set("semilla", true);
+  }
+  inicio();
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+cargar();
+</script>
+</body>
+</html>
