@@ -138,10 +138,10 @@ const MODOS = [
   ["nuevas", "Solo las que no he hecho"],
   ["reales", "Solo preguntas reales"],
   ["generadas", "Solo preguntas generadas"],
-  ["estilo", "🎯 Estilo examen GSI (2022-2025)"],
   ["falladas", "Solo las que fallé la última vez"],
   ["repaso", "Repaso espaciado (pendientes hoy)"],
 ];
+const ESTILO = "🎯 Estilo examen GSI (2022-2025)";  // subgrupo de preguntas generadas al estilo de las últimas convocatorias
 const NOMBRE_BLOQUE = { BI: "Bloque I", BII: "Bloque II", BIII: "Bloque III", BIV: "Bloque IV" };
 
 // ---------- almacenamiento local ----------
@@ -159,10 +159,9 @@ function notaNeta(ok, ko) { const t = ok + ko; return t ? Math.max(0, (ok - ko /
 // ---------- selección de preguntas (misma lógica que el bot) ----------
 function seleccionar(temas, modo, subtema = ESTADO.subtema) {
   const set = new Set(temas), hoy = ahora();
-  let l = DATA.preguntas.filter(p => set.has(p.t) && (!subtema || p.s === subtema));
+  let l = DATA.preguntas.filter(p => set.has(p.t) && (!subtema || (subtema === ESTILO ? p.x : p.s === subtema)));
   if (modo === "reales") l = l.filter(p => p.o === "r");
   else if (modo === "generadas") l = l.filter(p => p.o === "g");
-  else if (modo === "estilo") l = l.filter(p => p.x);
   else if (modo === "nuevas") l = l.filter(p => !PROG[p.h]);
   else if (modo === "falladas") l = l.filter(p => PROG[p.h] && PROG[p.h].u === 0);
   else if (modo === "repaso") l = l.filter(p => PROG[p.h] && PROG[p.h].prox <= hoy);
@@ -221,8 +220,6 @@ function inicio() {
     el("h2", { style: "margin-top:20px" }, "Nuevo test"),
     bloques.map(b => el("button", { class: "btn", onclick: () => elegirTemas(b) },
       NOMBRE_BLOQUE[b] || b, el("span", { class: "r" }, DATA.preguntas.filter(p => p.t.startsWith(b + "-")).length + " ›"))),
-    DATA.preguntas.some(p => p.x) ? el("button", { class: "btn", onclick: menuEstilo },
-      "🎯 Estilo examen GSI", el("span", { class: "r" }, DATA.preguntas.filter(p => p.x).length + " ›")) : null,
     pend ? el("button", { class: "btn", onclick: () => repasoRapido() },
       "Repaso espaciado de hoy", el("span", { class: "r" }, pend + " ›")) : null,
     (DATA.apuntes || []).length ? el("button", { class: "btn", onclick: listaApuntes }, "📖 Apuntes", el("span", { class: "r" }, DATA.apuntes.length + " ›")) : null,
@@ -280,8 +277,10 @@ function elegirTemas(bloque) {
 
 function subtemasDe(temaId) {
   const n = {};
-  for (const p of DATA.preguntas) if (p.t === temaId && p.s) n[p.s] = (n[p.s] || 0) + 1;
-  return Object.entries(n).sort((a, b) => a[0].localeCompare(b[0], "es"));
+  let estilo = 0;
+  for (const p of DATA.preguntas) if (p.t === temaId) { if (p.s) n[p.s] = (n[p.s] || 0) + 1; if (p.x) estilo++; }
+  const lista = Object.entries(n).sort((a, b) => a[0].localeCompare(b[0], "es"));
+  return estilo ? [[ESTILO, estilo], ...lista] : lista;
 }
 
 function elegirSubtema() {
@@ -295,7 +294,7 @@ function elegirSubtema() {
     el("button", { class: "btn", onclick: () => { ESTADO.subtema = null; elegirModo(); } },
       "Todo el tema", el("span", { class: "r" }, total + " ›")),
     subtemasDe(t.id).map(([s, n]) => el("button", { class: "btn", onclick: () => { ESTADO.subtema = s; elegirModo(); } },
-      "🏷️ " + s, el("span", { class: "r" }, n + " ›"))));
+      (s === ESTILO ? "" : "🏷️ ") + s, el("span", { class: "r" }, n + " ›"))));
 }
 
 function elegirModo() {
@@ -315,7 +314,7 @@ function elegirModo() {
 function elegirNumero(max) {
   const ops = [10, 20, 30, 50, 100].filter(n => n < max);
   pantalla(
-    barraSup(ESTADO.desde === "estilo" ? menuEstilo : elegirModo, MODOS.find(m => m[0] === ESTADO.modo)[1]),
+    barraSup(elegirModo, MODOS.find(m => m[0] === ESTADO.modo)[1]),
     el("h2", {}, "¿Cuántas preguntas?"),
     el("div", { class: "grid" },
       ops.map(n => el("button", { class: "btn", onclick: () => empezar(n) }, n)),
@@ -328,22 +327,6 @@ function empezar(n) {
   const ses = { ids, i: 0, ok: 0, ko: 0, modo: ESTADO.modo, temas: ESTADO.temas, subtema: ESTADO.subtema || null, resp: null, fallos: [] };
   LS.set("sesion", ses);
   test(ses);
-}
-
-// Apartado especial: preguntas generadas siguiendo el patrón de las convocatorias GSI 2022-2025
-function menuEstilo() {
-  const cuenta = {};
-  for (const p of DATA.preguntas) if (p.x) cuenta[p.t] = (cuenta[p.t] || 0) + 1;
-  const temas = DATA.temas.filter(t => cuenta[t.id]);
-  const total = Object.values(cuenta).reduce((a, b) => a + b, 0);
-  const ir = ids => { ESTADO = { bloque: null, temas: ids, modo: "estilo", subtema: null, desde: "estilo" }; elegirNumero(seleccionar(ids, "estilo").length); };
-  pantalla(
-    barraSup(inicio, "Estilo examen"),
-    el("h2", {}, "🎯 Estilo examen GSI"),
-    el("p", { class: "sub" }, "Preguntas generadas con la dificultad, la longitud y los temas de las convocatorias GSI de 2022, 2024 y 2025."),
-    el("button", { class: "btn pri", onclick: () => ir(temas.map(t => t.id)) }, "Mezclar todos los temas", el("span", { class: "r" }, total)),
-    temas.map(t => el("button", { class: "btn", onclick: () => ir([t.id]) },
-      `${NOMBRE_BLOQUE[t.bloque] || t.bloque} · T${t.num} · ${t.titulo}`, el("span", { class: "r" }, cuenta[t.id] + " ›"))));
 }
 
 function repasoRapido() {
