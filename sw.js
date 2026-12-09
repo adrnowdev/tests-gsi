@@ -1,6 +1,6 @@
 // Service worker: red primero (para recibir preguntas nuevas) y, si no hay
 // conexión o tarda más de 4 s, lo último que se guardó en el móvil.
-const CACHE = "gsi-20261208100924";
+const CACHE = "gsi-20261209085210";
 const BASICOS = ["./", "index.html", "preguntas.json", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
