@@ -142,7 +142,7 @@ const MODOS = [
   ["repaso", "Repaso espaciado (pendientes hoy)"],
 ];
 const ESTILO = "🎯 Estilo examen GSI (2022-2025)";  // subgrupo de preguntas generadas al estilo de las últimas convocatorias
-const NOMBRE_BLOQUE = { BI: "Bloque I", BII: "Bloque II", BIII: "Bloque III", BIV: "Bloque IV" };
+const NOMBRE_BLOQUE = { EX: "📝 Exámenes reales", BI: "Bloque I", BII: "Bloque II", BIII: "Bloque III", BIV: "Bloque IV" };
 
 // ---------- almacenamiento local ----------
 const LS = {
@@ -204,7 +204,10 @@ function barraSup(atras, titulo, derecha) {
     titulo ? el("span", { class: "sub" }, titulo) : null,
     derecha || el("span"));
 }
-const nombreTema = t => `T${t.num} · ${t.titulo}`;
+const ROMANO = ["I", "II", "III", "IV"];
+// En «Exámenes reales» los temas son los bloques del temario GSI
+const etqTema = t => t.bloque === "EX" ? "Bloque " + ROMANO[t.num - 1] : "T" + t.num;
+const nombreTema = t => `${etqTema(t)} · ${t.titulo}`;
 const temaDe = id => DATA.temas.find(t => t.id === id);
 
 // ---------- pantallas ----------
@@ -268,9 +271,9 @@ function elegirTemas(bloque) {
   refrescar();
   pantalla(
     barraSup(inicio, NOMBRE_BLOQUE[bloque]),
-    el("h2", {}, "¿Qué temas?"),
+    el("h2", {}, bloque === "EX" ? "¿Qué bloques?" : "¿Qué temas?"),
     el("div", { class: "card", style: "padding:4px 12px" },
-      el("label", { class: "chk" }, todos, el("b", {}, "Todos los temas")),
+      el("label", { class: "chk" }, todos, el("b", {}, bloque === "EX" ? "Todos los bloques" : "Todos los temas")),
       checks.map(([t, c]) => el("label", { class: "chk" }, c, el("span", {}, nombreTema(t)), el("span", { class: "n" }, cuenta(t.id))))),
     el("div", { class: "sticky" }, btn));
 }
@@ -279,7 +282,11 @@ function subtemasDe(temaId) {
   const n = {};
   let estilo = 0;
   for (const p of DATA.preguntas) if (p.t === temaId) { if (p.s) n[p.s] = (n[p.s] || 0) + 1; if (p.x) estilo++; }
-  const lista = Object.entries(n).sort((a, b) => a[0].localeCompare(b[0], "es"));
+  const ordenEx = s => [({ GSI: 0, TAI: 1, TIC: 2 })[s.split(" ")[0]] ?? 3, -(+((/\d{4}/.exec(s) || [0])[0]))];
+  const lista = Object.entries(n).sort((a, b) => {
+    if (temaId.startsWith("EX-")) { const x = ordenEx(a[0]), y = ordenEx(b[0]); if (x[0] !== y[0]) return x[0] - y[0]; if (x[1] !== y[1]) return x[1] - y[1]; }
+    return a[0].localeCompare(b[0], "es");
+  });
   return estilo ? [[ESTILO, estilo], ...lista] : lista;
 }
 
@@ -287,19 +294,19 @@ function elegirSubtema() {
   const t = temaDe(ESTADO.temas[0]);
   const total = DATA.preguntas.filter(p => p.t === t.id).length;
   pantalla(
-    barraSup(() => elegirTemas(ESTADO.bloque), "T" + t.num),
-    el("h2", {}, "¿Todo el tema o un subtema?"),
+    barraSup(() => elegirTemas(ESTADO.bloque), etqTema(t)),
+    el("h2", {}, t.bloque === "EX" ? "¿Todos los exámenes o uno concreto?" : "¿Todo el tema o un subtema?"),
     el("div", { class: "sub", style: "margin-bottom:8px" }, t.titulo),
     botonApuntesTema(t.id, elegirSubtema),
     el("button", { class: "btn", onclick: () => { ESTADO.subtema = null; elegirModo(); } },
-      "Todo el tema", el("span", { class: "r" }, total + " ›")),
+      t.bloque === "EX" ? "Todos los exámenes" : "Todo el tema", el("span", { class: "r" }, total + " ›")),
     subtemasDe(t.id).map(([s, n]) => el("button", { class: "btn", onclick: () => { ESTADO.subtema = s; elegirModo(); } },
       (s === ESTILO ? "" : "🏷️ ") + s, el("span", { class: "r" }, n + " ›"))));
 }
 
 function elegirModo() {
   const atras = ESTADO.temas.length === 1 && subtemasDe(ESTADO.temas[0]).length ? elegirSubtema : () => elegirTemas(ESTADO.bloque);
-  const titulo = ESTADO.temas.length === 1 ? "T" + temaDe(ESTADO.temas[0]).num + (ESTADO.subtema ? " · " + ESTADO.subtema : "") : `${ESTADO.temas.length} temas`;
+  const titulo = ESTADO.temas.length === 1 ? etqTema(temaDe(ESTADO.temas[0])) + (ESTADO.subtema ? " · " + ESTADO.subtema : "") : `${ESTADO.temas.length} temas`;
   pantalla(
     barraSup(atras, titulo),
     ESTADO.temas.length === 1 && !subtemasDe(ESTADO.temas[0]).length ? botonApuntesTema(ESTADO.temas[0], elegirModo) : null,
@@ -368,7 +375,7 @@ function test(ses) {
       el("button", { class: "link", onclick: () => { if (confirm("¿Terminar ya y ver el resultado?")) resultado(ses); } }, "Terminar")),
     el("div", { class: "bar" }, el("i", { style: `width:${ses.i / ses.ids.length * 100}%` })),
     el("div", { class: "row", style: "justify-content:space-between;align-items:center" },
-      el("span", { class: "pill" }, `${t ? "T" + t.num : p.t}${p.s ? " · " + p.s : ""} · ${p.o === "r" ? (p.f || "Real") : (p.x ? "🎯 Estilo GSI" : "Generada")}`), marcador),
+      el("span", { class: "pill" }, `${t ? (t.bloque === "EX" ? "📝 " : "") + etqTema(t) : p.t}${p.s && !(t && t.bloque === "EX") ? " · " + p.s : ""} · ${p.o === "r" ? (p.f || "Real") : (p.x ? "🎯 Estilo GSI" : "Generada")}`), marcador),
     preguntaConReferencia(p),
     botones, zona);
   if (ses.resp != null) pintarRespuesta(ses.resp);
@@ -614,7 +621,7 @@ function stats() {
         el("h2", {}, NOMBRE_BLOQUE[b] || b),
         el("table", {},
           el("tr", {}, el("th", {}, "Tema"), el("th", {}, "Vistas"), el("th", {}, "Acierto"), el("th", {}, "Nota")),
-          fs.map(f => el("tr", {}, el("td", {}, "T" + f.t.num), el("td", {}, `${f.vistas}/${f.total}`),
+          fs.map(f => el("tr", {}, el("td", {}, etqTema(f.t)), el("td", {}, `${f.vistas}/${f.total}`),
             el("td", {}, f.ok + f.ko ? Math.round(f.ok / (f.ok + f.ko) * 100) + "%" : "–"),
             el("td", {}, f.ok + f.ko ? notaNeta(f.ok, f.ko).toFixed(1) : "–"))),
           el("tr", {}, el("td", {}, el("b", {}, "Total")), el("td", {}, `${T.vistas}/${T.total}`),
