@@ -376,7 +376,7 @@ function test(ses) {
       el("button", { class: "link", onclick: () => { if (confirm("¿Terminar ya y ver el resultado?")) resultado(ses); } }, "Terminar")),
     el("div", { class: "bar" }, el("i", { style: `width:${ses.i / ses.ids.length * 100}%` })),
     el("div", { class: "row", style: "justify-content:space-between;align-items:center" },
-      el("span", { class: "pill" }, `${t ? (esExamen(t.bloque) ? "📝 " : "") + etqTema(t) : p.t}${p.s && !(t && esExamen(t.bloque)) ? " · " + p.s : ""} · ${p.o === "r" ? (p.f || "Real") : (p.x ? "🎯 Estilo GSI" : "Generada")}`), marcador),
+      el("span", { class: "pill" }, `${t ? (esExamen(t.bloque) ? "📝 " : "") + etqTema(t) + (p.g ? " · " + p.g : "") : p.t}${p.s && !(t && esExamen(t.bloque)) ? " · " + p.s : ""} · ${p.o === "r" ? (p.f || "Real") : (p.x ? "🎯 Estilo GSI" : "Generada")}`), marcador),
     preguntaConReferencia(p),
     botones, zona);
   if (ses.resp != null) pintarRespuesta(ses.resp);
